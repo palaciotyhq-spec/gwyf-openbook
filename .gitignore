@@ -1,0 +1,24 @@
+# ---- Build output ----
+/bin/
+/obj/
+/OpenBook.dll
+*.pdb
+
+# ---- Local / development only (never publish) ----
+gwyf-src/
+gwyf-modmenu-src/
+gwyf-predict/
+prefab_params*.json
+*.bak*
+*.log
+LogOutput.log*
+_tmp_*
+web/deployed.v1.html
+
+# ---- IDE / OS ----
+.vs/
+.idea/
+*.user
+*.suo
+Thumbs.db
+.DS_Store

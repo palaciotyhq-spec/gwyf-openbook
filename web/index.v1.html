@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenBook 开卷考 · 实时预测面板</title>
+<style>
+:root{--bg:#080d1a;--panel:#101827;--panel2:#0c1322;--line:#22304a;--text:#eef3ff;--muted:#93a4c3;--gold:#fbbf24;--green:#4ade80;--red:#f87171;--blue:#60a5fa;--purple:#c084fc}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(1100px 520px at 10% -10%,#1b2850 0%,rgba(10,15,30,0) 62%),radial-gradient(900px 480px at 96% -4%,#2a1b46 0%,rgba(10,15,30,0) 58%),#080d1a;color:var(--text);font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font-family:inherit}
+.topbar{max-width:1500px;margin:0 auto;padding:24px 28px 0;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#fde68a,#f59e0b 55%,#b45309);color:#1c1204;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;box-shadow:0 6px 22px rgba(245,158,11,.28)}
+h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.07em;line-height:1.25}
+h1 span{color:var(--gold);font-weight:700;letter-spacing:.12em;margin-left:4px;font-size:19px}
+.tagline{margin:3px 0 0;color:var(--muted);font-size:13px;letter-spacing:.03em}
+.status{display:flex;align-items:center;gap:10px;font-size:13.5px;color:#c7d2ea;background:rgba(15,23,42,.72);border:1px solid var(--line);border-radius:999px;padding:7px 14px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.16)}
+.dot.on{background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.16)}
+.dot.off{background:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,.16)}
+.scene-pill{background:#1b2640;border:1px solid #2c3d61;border-radius:999px;padding:2px 10px;font:600 12px/1.6 Consolas,"SF Mono",monospace;color:#a5b4fc}
+.hero{max-width:1500px;margin:20px auto 0;padding:0 28px}
+.hero-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:linear-gradient(120deg,rgba(19,29,52,.94),rgba(14,21,38,.94));border:1px solid var(--line);border-radius:20px;padding:22px 26px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.hero-title{font-size:30px;font-weight:800;letter-spacing:.02em;line-height:1.3;background:linear-gradient(92deg,#ffffff 15%,#fde68a 70%,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{color:#b6c4df;margin-top:6px;font-size:14.5px}
+.hero-stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stat{background:rgba(9,15,29,.75);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:13px;color:var(--muted);white-space:nowrap}
+.stat b{font-size:19px;color:#fff;margin:0 3px;font-variant-numeric:tabular-nums}
+.stat.ready b{color:var(--green)}.stat.live b{color:#fbbf24}
+.export-btn{cursor:pointer;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#221504;border:0;border-radius:12px;padding:11px 18px;font-size:14px;font-weight:800;letter-spacing:.03em;box-shadow:0 6px 18px rgba(245,158,11,.24);transition:transform .12s ease,filter .12s ease}
+.export-btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.export-btn:active{transform:translateY(0)}
+.filters{max-width:1500px;margin:20px auto 0;padding:0 28px;display:flex;gap:9px;flex-wrap:wrap}
+.chip{cursor:pointer;background:#101a2d;color:#b9c7e2;border:1px solid #24324d;border-radius:999px;padding:6px 13px;font-size:13px;line-height:1.5;transition:all .12s ease}
+.chip em{font-style:normal;opacity:.65;margin-left:4px;font-variant-numeric:tabular-nums}
+.chip:hover{border-color:#3d5484;color:#fff}
+.chip.active{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#241703;border-color:transparent;font-weight:800}
+.chip.active em{opacity:.8}
+.grid{max-width:1500px;margin:18px auto 0;padding:0 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:18px;align-items:start}
+.card{position:relative;background:linear-gradient(180deg,rgba(18,27,46,.97),rgba(12,19,34,.97));border:1px solid var(--line);border-radius:18px;padding:18px 20px 16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.22)}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,#fbbf24);opacity:.9}
+.card.state-live{border-color:#4b3a1a}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.card-icon{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:24px}
+.card-title-wrap{flex:1;min-width:0}
+.card-title{font-size:18px;font-weight:800;letter-spacing:.01em;line-height:1.35;color:#f8fbff}
+.card-sub{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Consolas,"Microsoft YaHei UI",monospace}
+.badge{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:4px 11px;letter-spacing:.04em;border:1px solid transparent;white-space:nowrap}
+.badge-ready{background:rgba(74,222,128,.12);color:#86efac;border-color:rgba(74,222,128,.3)}
+.badge-live{background:rgba(251,191,36,.12);color:#fcd34d;border-color:rgba(251,191,36,.32)}
+.badge-info{background:rgba(96,165,250,.1);color:#93c5fd;border-color:rgba(96,165,250,.26)}
+.badge-warn{background:rgba(248,113,113,.12);color:#fca5a5;border-color:rgba(248,113,113,.3)}
+.pred-label{font-size:12.5px;color:#93a4c3;letter-spacing:.04em;margin-bottom:8px}
+.big-answer{font-size:27px;font-weight:800;line-height:1.35;color:#fff;letter-spacing:.01em}
+.num-gold{color:var(--gold);font-variant-numeric:tabular-nums}
+.mult{display:inline-block;font-size:13px;font-weight:700;color:#fde68a;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.28);border-radius:8px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.verdict{display:inline-block;margin-top:13px;border-radius:11px;padding:7px 14px;font-size:16px;font-weight:800;letter-spacing:.01em}
+.verdict.good{background:rgba(74,222,128,.13);color:#86efac;border:1px solid rgba(74,222,128,.32)}
+.verdict.dim{background:rgba(148,163,184,.1);color:#b6c4df;border:1px solid rgba(148,163,184,.24)}
+.action-line{margin-top:12px;font-size:16.5px;font-weight:700;color:#e8efff;line-height:1.6}
+.action-line b{font-weight:800}
+.check{margin-top:11px;border-radius:10px;padding:8px 12px;font-size:13.5px;line-height:1.55}
+.check.ok{background:rgba(52,211,153,.09);border:1px solid rgba(52,211,153,.24);color:#a7f3d0}
+.check.warnbox{background:rgba(251,146,60,.11);border:1px solid rgba(251,146,60,.32);color:#fdba74;font-weight:600}
+.tip{margin-top:11px;color:#8fa1c0;font-size:13px;line-height:1.65}
+.body-text{margin:0;font-size:15.5px;line-height:1.85;color:#dbe5f7}
+.hl{color:#fde68a;font-weight:700}
+.arrow{color:var(--gold);margin:0 5px;font-weight:800}
+.raw{font-size:14px;color:#b6c4df;line-height:1.75}
+.live-msg{display:flex;align-items:center;gap:9px;color:#fcd34d;font-weight:700;font-size:15.5px;margin-bottom:6px}
+.pulse{width:9px;height:9px;border-radius:50%;background:#fbbf24;box-shadow:0 0 0 0 rgba(251,191,36,.5);animation:pulse 1.3s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(251,191,36,.45)}70%{box-shadow:0 0 0 8px rgba(251,191,36,0)}100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}}
+.reels{display:flex;gap:8px;flex-wrap:wrap}
+.reel{background:#0a1224;border:1px solid #26385a;border-radius:13px;padding:7px 8px 9px;text-align:center}
+.reel-label{font-size:11px;color:#8ea0c4;letter-spacing:.1em;margin-bottom:6px}
+.reel-nums{display:flex;gap:4px;justify-content:center}
+.reel-nums span{width:32px;height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:linear-gradient(180deg,#1e293b,#101a31);border:1px solid #36476b;font:800 21px/1 Consolas,"SF Mono",monospace;color:#fde68a}
+.wheel-pick,.roulette-pick{display:flex;align-items:center;gap:16px}
+.color-orb{width:54px;height:54px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 4px rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.28)}
+.roulette-num{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 26px/1 Consolas,"SF Mono",monospace;color:#fff;flex:none;border:2px solid rgba(255,255,255,.25);box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:#16233d;border:1px solid #2c3f66;border-radius:9px;padding:5px 12px;font-size:14px;font-weight:700;color:#dbeafe;letter-spacing:.01em}
+.balls{display:flex;flex-wrap:wrap;gap:8px}
+.ball{width:43px;height:43px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:800 17px/1 Consolas,"SF Mono",monospace;background:#17213a;border:1.5px solid #35476d;color:#dbe7ff}
+.ball.pick{background:#123c2a;border-color:#4ade80;color:#bbf7d0;box-shadow:0 0 0 2px rgba(74,222,128,.14)}
+.duck-pick{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar-row{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.bar-label{width:46px;color:#a9b9d6;font-family:Consolas,"Microsoft YaHei UI",monospace;flex:none}
+.bar-track{flex:1;height:10px;border-radius:999px;background:#16213a;overflow:hidden;border:1px solid #24344f}
+.bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#64748b,#94a3b8)}
+.bar-val{width:56px;text-align:right;color:#c7d4ea;font-family:Consolas,monospace;flex:none}
+.bar-row.win .bar-label{color:#86efac;font-weight:800}.bar-row.win .bar-val{color:#86efac;font-weight:800}
+.bar-row.win .bar-fill{background:linear-gradient(90deg,#16a34a,#86efac)}
+.floor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.floor{display:flex;align-items:center;justify-content:space-between;background:#0c1528;border:1px solid #243553;border-radius:10px;padding:7px 11px;font-size:13.5px}
+.floor-no{color:#93a4c3}.floor-btn b{color:#86efac;font-size:16px;margin-left:3px;font-family:Consolas,monospace}
+.mines{display:flex;flex-wrap:wrap;gap:9px}
+.mine{display:inline-flex;align-items:center;gap:6px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.32);color:#fecaca;border-radius:10px;padding:6px 13px;font:800 17px/1.4 Consolas,"Microsoft YaHei UI",monospace}
+.gauge{position:relative;height:16px;border-radius:999px;background:linear-gradient(90deg,#1e3a5f,#27324f);margin:18px 2px 8px;border:1px solid #2c3f63}
+.gauge .thr{position:absolute;top:-6px;bottom:-6px;width:2px;background:#fbbf24}
+.gauge .roll{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 0 3px rgba(255,255,255,.2)}
+.gauge-labels{display:flex;justify-content:space-between;color:#93a4c3;font-size:12px}
+.hidden{display:none!important}
+.live-wrap{max-width:1500px;margin:26px auto 0;padding:0 28px}
+.live-wrap h2{font-size:18px;font-weight:800;letter-spacing:.04em;color:#dbe7ff;margin:0 0 12px;display:flex;align-items:center;gap:9px}
+.live-wrap h2::before{content:"";width:5px;height:18px;border-radius:3px;background:var(--gold)}
+.live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.live-card{background:linear-gradient(180deg,#16213a,#0e1729);border:1px solid #2a3a5c;border-radius:15px;padding:15px 18px}
+.live-title{font-size:14px;font-weight:800;color:#fcd34d;letter-spacing:.03em;margin-bottom:7px}
+.live-body{white-space:pre-wrap;font-size:15px;line-height:1.8;color:#e2eaff}
+.empty{max-width:1500px;margin:28px auto 0;padding:0 28px}
+.empty-inner{background:rgba(14,21,38,.8);border:1px dashed #2e4166;border-radius:20px;padding:56px 24px;text-align:center}
+.empty-icon{font-size:44px;margin-bottom:10px}
+.empty-title{font-size:21px;font-weight:800;color:#e8efff}
+.empty-sub{color:var(--muted);margin-top:6px;font-size:14px}
+footer{max-width:1500px;margin:34px auto 0;padding:0 28px 30px;color:#647795;font-size:12.5px;text-align:center;letter-spacing:.02em}
+.toast{position:fixed;right:24px;bottom:24px;background:#13213a;border:1px solid #3b5488;color:#e8efff;border-radius:12px;padding:10px 16px;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(8px);transition:all .2s ease;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:720px){.topbar,.hero,.filters,.grid,.live-wrap,footer{padding-left:14px;padding-right:14px}.hero-title{font-size:24px}.grid{grid-template-columns:1fr}.card{padding:16px}.big-answer{font-size:23px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">♠</div>
+    <div>
+      <h1>OPENBOOK<span>开卷考</span></h1>
+      <p class="tagline">Gamble With Your Friends · 实时预测面板</p>
+    </div>
+  </div>
+  <div class="status"><span id="dot" class="dot"></span><span id="statusText">连接中…</span><span id="scenePill" class="scene-pill">—</span></div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-title">下注前，先看一眼答案</div>
+      <div class="hero-sub" id="heroSub">正在连接游戏插件…</div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">机器 <b id="statTotal">0</b> 台</div>
+      <div class="stat ready">可预测 <b id="statReady">0</b></div>
+      <div class="stat live">对局中 <b id="statLive">0</b></div>
+      <div class="stat">更新 <b id="statTime">—</b></div>
+      <button class="export-btn" id="exportBtn" type="button">导出机器参数</button>
+    </div>
+  </div>
+</section>
+
+<nav class="filters hidden" id="filters"></nav>
+<main class="grid" id="grid"></main>
+<section class="empty" id="emptyBox"><div class="empty-inner"><div class="empty-icon">🎲</div><div class="empty-title" id="emptyTitle">等待游戏进入赌场…</div><div class="empty-sub" id="emptySub">启动游戏后这里会自动刷新；无需切回游戏窗口。</div></div></section>
+<section class="live-wrap hidden" id="liveSection"><h2>实时动态</h2><div class="live-grid" id="liveGrid"></div></section>
+<footer>OpenBook 网页版本地面板 · 只监听 127.0.0.1 · 数据每 0.25 秒由游戏插件直接生成</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var TYPE_META={
+ slots:{key:'slots',icon:'🎰',label:'老虎机',color:'#fbbf24'},
+ roulette:{key:'roulette',icon:'🎡',label:'轮盘',color:'#f87171'},
+ moneywheel:{key:'moneywheel',icon:'💰',label:'金钱轮盘',color:'#60a5fa'},
+ keno:{key:'keno',icon:'🔢',label:'基诺',color:'#c084fc'},
+ blackjack:{key:'blackjack',icon:'🃏',label:'21点',color:'#4ade80'},
+ poker:{key:'poker',icon:'♠️',label:'扑克',color:'#38bdf8'},
+ baccarat:{key:'baccarat',icon:'🎴',label:'百家乐',color:'#f472b6'},
+ duck:{key:'duck',icon:'🦆',label:'鸭子赛跑',color:'#fde047'},
+ dragon:{key:'dragon',icon:'🐉',label:'龙蛋塔',color:'#34d399'},
+ mines:{key:'mines',icon:'💣',label:'扫雷',color:'#fb7185'},
+ crossy:{key:'crossy',icon:'🐧',label:'企鹅过马路',color:'#93c5fd'},
+ hilo:{key:'hilo',icon:'🎲',label:'HiLo',color:'#d8b4fe'},
+ crash:{key:'crash',icon:'📈',label:'Crash',color:'#2dd4bf'},
+ plinko:{key:'plinko',icon:'🪙',label:'Plinko',color:'#fcd34d'},
+ wof:{key:'wof',icon:'🎡',label:'命运轮盘',color:'#f9a8d4'},
+ craps:{key:'craps',icon:'🎲',label:'Craps',color:'#cbd5e1'}
+};
+var CLASS_MAP={Slots:'slots',Roulette:'roulette',MoneyWheel:'moneywheel',Keno:'keno',Blackjack:'blackjack',Poker:'poker',Baccarat:'baccarat',DuckRace:'duck',DragonTower:'dragon',Minesweeper:'mines',CrossyRoad:'crossy',HiLoGame:'hilo',Crash:'crash',Plinko:'plinko',WheelOfFortune:'wof',Craps:'craps'};
+
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function metaFor(title,prefix){
+  if(prefix){var cls=prefix.split(' ')[0].replace(/[^A-Za-z]/g,''); if(CLASS_MAP[cls]) return TYPE_META[CLASS_MAP[cls]];}
+  var t=String(title||'').toLowerCase();
+  if(t.indexOf('slots')>=0) return TYPE_META.slots;
+  if(t.indexOf('moneywheel')>=0||t.indexOf('金钱轮盘')>=0) return TYPE_META.moneywheel;
+  if(t.indexOf('roulette')>=0) return TYPE_META.roulette;
+  if(t.indexOf('keno')>=0||t.indexOf('基诺')>=0) return TYPE_META.keno;
+  if(t.indexOf('blackjack')>=0||t.indexOf('21点')>=0) return TYPE_META.blackjack;
+  if(t.indexOf('poker')>=0||t.indexOf('扑克')>=0) return TYPE_META.poker;
+  if(t.indexOf('baccarat')>=0||t.indexOf('百家乐')>=0) return TYPE_META.baccarat;
+  if(t.indexOf('duck')>=0||t.indexOf('鸭子')>=0) return TYPE_META.duck;
+  if(t.indexOf('tower')>=0||t.indexOf('龙蛋塔')>=0) return TYPE_META.dragon;
+  if(t.indexOf('mine')>=0||t.indexOf('扫雷')>=0) return TYPE_META.mines;
+  if(t.indexOf('crossy')>=0||t.indexOf('企鹅')>=0) return TYPE_META.crossy;
+  if(t.indexOf('hilo')>=0) return TYPE_META.hilo;
+  if(t.indexOf('crash')>=0) return TYPE_META.crash;
+  if(t.indexOf('plinko')>=0) return TYPE_META.plinko;
+  if(t.indexOf('fortune')>=0||t.indexOf('命运轮盘')>=0) return TYPE_META.wof;
+  if(t.indexOf('craps')>=0||t.indexOf('骰子')>=0) return TYPE_META.craps;
+  return {key:'other',icon:'🎲',label:'其他',color:'#94a3b8'};
+}
+function stateOf(body){
+  if(/hint err|预测不可用|找不到|尚未初始化|未取样|\(err /.test(body)) return 'warn';
+  if(/转动中|进行中|比赛中|正在/.test(body)) return 'live';
+  if(!/预测|预计|应押|应选|按\[|安全|爆点|本轮点数/.test(body)) return 'info';
+  return 'ready';
+}
+function parseHints(text){
+  var out=[];
+  String(text||'').split(/\r?\n/).forEach(function(raw){
+    var line=raw.trim(); if(!line) return;
+    var rest=line,prefix=null,prefType='';
+    var pm=rest.match(/^〔([^〕]+)〕\s*(.*)$/);
+    if(pm){prefix=pm[1]; rest=pm[2];}
+    var tm=rest.match(/^【([^】]+)】\s*(.*)$/);
+    var title=tm?tm[1]:rest, body=tm?tm[2]:'';
+    var meta=metaFor(title,prefix);
+    var idx=null,disp=null,pos='';
+    if(prefix){
+      var im=prefix.match(/#(\d+)/); if(im) idx=im[1];
+      var dm=prefix.match(/「([^」]+)」/); if(dm) disp=dm[1];
+      var xm=prefix.match(/x=(-?[\d.]+)\s+z=(-?[\d.]+)/); if(xm) pos=xm[1]+', '+xm[2];
+    }
+    out.push({raw:line,prefix:prefix,title:title,body:body,meta:meta,idx:idx,disp:disp,pos:pos,state:stateOf(body)});
+  });
+  return out;
+}
+function highlight(s){
+  var parts=esc(s).split('→');
+  if(parts.length>1) return parts.map(function(p,i){return i===0?p:'<span class="arrow">→</span><span class="hl">'+p+'</span>';}).join('');
+  return esc(s);
+}
+function generic(it){return '<p class="body-text">'+highlight(it.body)+'</p>';}
+function liveMsg(it){return '<div class="live-msg"><span class="pulse"></span>对局进行中… 结果见下方「实时动态」</div><div class="raw">'+highlight(it.body)+'</div>';}
+
+function renderSlots(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/预测转出[^:：]*[:：]\s*([0-9\s|]+?)\s*→\s*(预计不中[^。]*|预计中奖[^。]*)/);
+  if(!m) return generic(it);
+  var cols=m[1].split('|').map(function(s){return s.trim();}).filter(Boolean);
+  var res=m[2].trim(); var win=res.indexOf('预计中奖')>=0;
+  var h='<div class="pred-label">预测转出（每列 = 一个卷轴，自上而下为符号索引）</div><div class="reels">';
+  cols.forEach(function(c,i){
+    h+='<div class="reel"><div class="reel-label">列 '+(i+1)+'</div><div class="reel-nums">';
+    Array.prototype.forEach.call(c,function(ch){h+='<span>'+esc(ch)+'</span>';});
+    h+='</div></div>';
+  });
+  h+='</div><div class="verdict '+(win?'good':'dim')+'">'+(win?'✓ ':'— ')+esc(res)+'</div><div class="tip">没有下注选项：下注后直接开转；对照上方三列符号与中奖线判断是否中奖。</div>';
+  return h;
+}
+function renderMoneyWheel(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/预测定格[=:：]\s*([A-Za-z]+)/);
+  if(!m) return generic(it);
+  var pred=m[1];
+  var rec=it.body.match(/应选颜色\s*([A-Za-z]+)（([^）]+)）/);
+  var cur=it.body.match(/当前所选[=:：]\s*([A-Za-z]+)/);
+  var cmap={Green:'#22c55e',Blue:'#3b82f6',Red:'#ef4444',Orange:'#f97316',Yellow:'#eab308',Purple:'#a855f7'};
+  var col=cmap[pred]||'#eab308';
+  var h='<div class="wheel-pick"><span class="color-orb" style="background:'+col+'"></span><div><div class="pred-label">预测定格</div><div class="big-answer">'+esc(pred)+'</div></div></div>';
+  if(rec) h+='<div class="action-line">在机器上选 <b style="color:'+col+'">'+esc(rec[1])+'</b><span class="mult">'+esc(rec[2])+'</span>，然后下注开转</div>';
+  if(cur){var same=cur[1]===pred; h+='<div class="check '+(same?'ok':'warnbox')+'">'+(same?'✓ 当前机器所选 '+esc(cur[1])+' 已对上预测，直接下注':'⚠ 当前所选 '+esc(cur[1])+' 与预测不一致：先在机器上改成 '+esc(pred)+' 再下注')+'</div>';}
+  h+='<div class="tip">只有转盘停在所选颜色上才派彩；颜色选错 = 0x。</div>';
+  return h;
+}
+function renderRoulette(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/预测出号[=:：]\s*(\d+)/);
+  if(!m) return generic(it);
+  var n=parseInt(m[1],10);
+  var steadyM=it.body.match(/稳押[:：]\s*([^。]+)/);
+  var col=n===0?'#16a34a':'#334155';
+  if(steadyM){ if(/(^|、)Red/.test(steadyM[1])) col='#dc2626'; else if(/(^|、)Black/.test(steadyM[1])) col='#1f2937'; }
+  var h='<div class="roulette-pick"><div class="roulette-num" style="background:'+col+'">'+n+'</div><div><div class="pred-label">预测出号</div><div class="big-answer">押单号 '+n+'<span class="mult">36x</span></div></div></div>';
+  if(n===0) h+='<div class="action-line">出 0：其他注全部通吃，只能押单号 0。</div>';
+  if(steadyM){
+    var toks=steadyM[1].split('、').map(function(s){return s.trim();}).filter(Boolean);
+    h+='<div class="pred-label" style="margin-top:14px">稳押覆盖注</div><div class="pills">';
+    toks.forEach(function(t){var kv=t.split('='); var label=kv.length>1?kv[0]+' · '+kv[1]:t; h+='<span class="pill">'+esc(label)+'</span>';});
+    h+='</div>';
+  }
+  h+='<div class="tip">可在桌上同时押多项：单号 36x；Red/Black、Odd/Even、Low/High 2x；Dozen1-3、Column1-3 3x。</div>';
+  return h;
+}
+function renderKeno(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/预测将揭示的按钮索引\(按顺序\)[:：]\s*([0-9,\s]+)/);
+  if(!m) return generic(it);
+  var nums=m[1].split(',').map(function(s){return s.trim();}).filter(Boolean);
+  var tail=it.body.slice(m.index+m[0].length);
+  var hits=tail.match(/共命中\s*(\d+)\s*个[^。]*?预计派彩\s*([^。]+)/);
+  var sug=tail.match(/建议先点选这些按钮[^:：]*[:：]\s*([0-9,\s]+)/);
+  var pickSet={}; var sugList=[];
+  if(sug){ sug[1].split(',').forEach(function(s){s=s.trim(); if(s){pickSet[s]=true; sugList.push(s);}}); }
+  var selectedSet={};
+  var sm=tail.match(/将被揭示[:：]\s*\[([0-9,\s]*)\]/);
+  if(sm && sm[1].trim()) sm[1].split(',').forEach(function(s){s=s.trim(); if(s) selectedSet[s]=true;});
+  var legend=sug?'绿色 = 建议你点选的号码':(sm?'绿色 = 你已选中且会被揭示的号码':'颜色仅作号码标记');
+  var h='<div class="pred-label">预测揭示顺序（索引即按钮顺序；'+legend+'）</div><div class="balls">';
+  nums.forEach(function(n){var cls='ball'; if(pickSet[n]||selectedSet[n]) cls+=' pick'; h+='<span class="'+cls+'">'+esc(n)+'</span>';});
+  h+='</div>';
+  if(hits){var hitN=parseInt(hits[1],10); h+='<div class="verdict '+(hitN>0?'good':'dim')+'">命中 '+hitN+' 个 · 预计派彩 '+esc(hits[2])+'</div>';}
+  if(sug) h+='<div class="check ok">你还没选号：先点选这些按钮 → <b>'+esc(sugList.join(' · '))+'</b></div>';
+  if(!hits && !sug){var rest=tail.replace(/^[→\s]+/,''); if(rest) h+='<div class="tip">'+highlight(rest)+'</div>';}
+  h+='<div class="tip">预测读取的是全局随机流当前状态：选号、下注前别再触发其他会消耗全局随机的事件。</div>';
+  return h;
+}
+function renderDuck(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/预测到达时间[:：]\s*(.+?)\s*→\s*应押鸭子索引\s*\[(\d+)\]/);
+  if(!m) return generic(it);
+  var re=/鸭(\d+)\s+([\d.]+)s/g,mm,times=[],max=0;
+  while((mm=re.exec(m[1]))){var t=parseFloat(mm[2]); if(t>max)max=t; times.push({i:mm[1],t:t});}
+  var win=m[2];
+  var h='<div class="duck-pick"><div class="big-answer">押鸭子索引 ['+esc(win)+']</div><span class="mult">冠军 · 4x</span></div><div class="bars">';
+  times.forEach(function(x){
+    var w=max>0?Math.round(x.t/max*100):50; var isW=(x.i===win);
+    h+='<div class="bar-row'+(isW?' win':'')+'"><span class="bar-label">鸭 '+esc(x.i)+'</span><span class="bar-track"><span class="bar-fill" style="width:'+w+'%"></span></span><span class="bar-val">'+x.t.toFixed(2)+'s</span></div>';
+  });
+  h+='</div><div class="tip">用时最短者先到终点（索引从 0 开始，对应发车时的鸭子顺序）。下注前先在机器上选中它。</div>';
+  return h;
+}
+function renderDragon(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/共\s*(\d+)\s*层.*?安全按法[^:：]*[:：]\s*(.+?)\s*→/);
+  if(!m) return generic(it);
+  var re=/第(\d+)层按\[(\d+)\]/g,mm,floors=[];
+  while((mm=re.exec(m[2]))) floors.push({n:mm[1],b:mm[2]});
+  if(!floors.length) return generic(it);
+  var h='<div class="pred-label">预测每层安全按钮（共 '+esc(m[1])+' 层）</div><div class="floor-grid">';
+  floors.forEach(function(f){h+='<div class="floor"><span class="floor-no">第 '+esc(f.n)+' 层</span><span class="floor-btn">按按钮 <b>'+esc(f.b)+'</b></span></div>';});
+  h+='</div><div class="tip">按钮索引 0–3；下注开局后逐层向上按，随时可 CASH OUT，别按到龙蛋。</div>';
+  return h;
+}
+function renderMines(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/预测下一局雷格索引[:：]\s*([0-9,\s]+)/);
+  if(!m) return generic(it);
+  var mines=m[1].split(',').map(function(s){return s.trim();}).filter(Boolean);
+  var info=it.body.match(/当前\s*(\d+)\s*颗\s*\/\s*(\d+)\s*格/);
+  var h='<div class="pred-label">预测雷格索引'+(info?'（当前 '+esc(info[1])+' 颗雷 / '+esc(info[2])+' 格）':'')+'</div><div class="mines">';
+  mines.forEach(function(x){h+='<span class="mine">💣 '+esc(x)+'</span>';});
+  h+='</div><div class="tip">这些编号的格子是雷，别点；其余安全。预测按当前雷数计算，用 +/- 改过雷数后需重新看。</div>';
+  return h;
+}
+function renderCrossy(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/预测(可安全走满|最多安全)\s*(\d+)\s*步/);
+  if(!m) return generic(it);
+  var full=m[1]==='可安全走满';
+  var h='<div class="big-answer">'+(full?'可安全走满 ':'最多安全 ')+'<span class="num-gold">'+esc(m[2])+'</span> 步</div>';
+  var fail=it.body.match(/第\s*(\d+)\s*步会摔/);
+  if(fail) h+='<div class="check warnbox">第 '+esc(fail[1])+' 步会摔 —— 走完 '+esc(m[2])+' 步就 CASH OUT，别继续。</div>';
+  else h+='<div class="check ok">可以走满 '+esc(m[2])+' 步到顶，自动兑现。</div>';
+  h+='<div class="tip">下注开始后每按一次前进一步，风险递增；随时可 CASH OUT。</div>';
+  return h;
+}
+function renderHiLo(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/本轮点数[=:：]\s*([\d.]+)%.*?阈值[=:：]\s*([\d.]+)%.*?应(押[大小])/);
+  if(!m) return generic(it);
+  var roll=Math.max(0,Math.min(100,parseFloat(m[1]))), thr=Math.max(0,Math.min(100,parseFloat(m[2])));
+  var h='<div class="big-answer">应 '+esc(m[3])+' <span class="pred-label" style="display:inline;margin-left:8px">本轮点数 '+esc(m[1])+'% · 阈值 '+esc(m[2])+'%</span></div>';
+  h+='<div class="gauge"><span class="thr" style="left:'+thr+'%"></span><span class="roll" style="left:'+roll+'%"></span></div><div class="gauge-labels"><span>0% 小</span><span>阈值</span><span>大 100%</span></div>';
+  h+='<div class="tip">先在机器上把滑块阈值调到 '+esc(m[2])+'% 并选择对应方向，再下注开始。</div>';
+  return h;
+}
+function renderCrash(it){
+  if(it.state==='live') return liveMsg(it);
+  var m=it.body.match(/本轮预测爆点[=:：]\s*([^，。]+)/);
+  if(!m) return generic(it);
+  return '<div class="big-answer">预测爆点 <span class="num-gold">'+esc(m[1])+'</span></div><div class="check ok">在倍率涨到爆点之前点 CASH OUT 兑现。</div><div class="tip">先下注再开始；爆点后归零。接近预测爆点就止盈。</div>';
+}
+function bodyHtml(it){
+  var k=it.meta.key;
+  if(it.state==='live') return liveMsg(it);
+  if(k==='slots') return renderSlots(it);
+  if(k==='moneywheel') return renderMoneyWheel(it);
+  if(k==='roulette') return renderRoulette(it);
+  if(k==='keno') return renderKeno(it);
+  if(k==='duck') return renderDuck(it);
+  if(k==='dragon') return renderDragon(it);
+  if(k==='mines') return renderMines(it);
+  if(k==='crossy') return renderCrossy(it);
+  if(k==='hilo') return renderHiLo(it);
+  if(k==='crash') return renderCrash(it);
+  var tip='';
+  if(k==='blackjack'||k==='poker'||k==='baccarat') tip='<div class="tip">开局后下方「实时动态」会显示牌面、牌堆与最优操作。</div>';
+  if(k==='plinko') tip='<div class="tip">Plinko 为物理落球，无下注前预测；实时落槽见下方条目。</div>';
+  if(k==='craps') tip='<div class="tip">Craps 为物理骰子，无下注前预测。</div>';
+  return generic(it)+tip;
+}
+var STATE_LABEL={ready:'可预测',live:'开局中',info:'提示',warn:'预测受限'};
+function cardHtml(it){
+  var meta=it.meta;
+  var sub=meta.label;
+  if(it.disp) sub+= ' · '+it.disp;
+  if(it.idx) sub+=' · #'+it.idx;
+  var foot=it.pos?'<div class="tip" style="margin-top:10px;font-family:Consolas,monospace;font-size:12px;color:#6f82a3">位置 x='+esc(it.pos.split(',')[0])+' · z='+esc(it.pos.split(',')[1])+'</div>':'';
+  return '<article class="card state-'+it.state+'" style="--accent:'+meta.color+'">'+
+    '<div class="card-head"><div class="card-icon">'+meta.icon+'</div><div class="card-title-wrap"><div class="card-title">'+esc(it.title)+'</div><div class="card-sub">'+esc(sub)+'</div></div><span class="badge badge-'+it.state+'">'+(STATE_LABEL[it.state]||'提示')+'</span></div>'+
+    '<div class="card-body">'+bodyHtml(it)+'</div>'+foot+'</article>';
+}
+var lastData=null,activeFilter='all';
+function toast(msg){var t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove('show');},1800);}
+function renderEntries(data){
+  var sec=$('#liveSection');
+  var entries=(data&&data.ready&&data.entries)?data.entries.filter(function(e){return e&&e.title&&e.body;}):[];
+  if(!entries.length){sec.classList.add('hidden'); $('#liveGrid').innerHTML=''; return;}
+  sec.classList.remove('hidden');
+  var h='';
+  entries.forEach(function(e){h+='<div class="live-card"><div class="live-title">'+esc(e.title)+'</div><div class="live-body">'+highlight(e.body)+'</div></div>';});
+  $('#liveGrid').innerHTML=h;
+}
+function render(data){
+  if(!data){return;}
+  $('#scenePill').textContent=data.scene||'—';
+  $('#statTime').textContent=data.time||'—';
+  var items=parseHints(data.hints);
+  var readyCount=0,liveCount=0,counts={};
+  items.forEach(function(it){ if(it.state==='ready') readyCount++; if(it.state==='live') liveCount++; counts[it.meta.key]=(counts[it.meta.key]||0)+1; });
+  $('#statTotal').textContent=String(items.length);
+  $('#statReady').textContent=String(readyCount);
+  $('#statLive').textContent=String(liveCount);
+  var empty=$('#emptyBox'),grid=$('#grid'),filters=$('#filters');
+  renderEntries(data);
+  if(!data.ready){
+    empty.classList.remove('hidden');grid.classList.add('hidden');filters.classList.add('hidden');grid.innerHTML='';
+    $('#emptyTitle').textContent='等待进入赌场…';
+    $('#emptySub').textContent='当前场景：'+(data.scene||'加载中')+'。插件已连接，进入赌场后会自动列出每台机器的预测。';
+    $('#heroSub').textContent='游戏当前在 '+(data.scene||'加载中')+'，尚未进入赌场。';
+    return;
+  }
+  if(!items.length){
+    empty.classList.remove('hidden');grid.classList.add('hidden');filters.classList.add('hidden');grid.innerHTML='';
+    $('#emptyTitle').textContent='正在读取赌场机器…';
+    $('#emptySub').textContent='插件正在生成下注前预测，请稍等片刻。';
+    $('#heroSub').textContent='已进入 CasinoScene，等待机器数据…';
+    return;
+  }
+  empty.classList.add('hidden');grid.classList.remove('hidden');filters.classList.remove('hidden');
+  $('#heroSub').textContent='已发现 '+items.length+' 台机器 · 预测为下注前结果；机器开局后请看「实时动态」。';
+  if(activeFilter!=='all' && !counts[activeFilter]) activeFilter='all';
+  var fh='<button class="chip'+(activeFilter==='all'?' active':'')+'" data-f="all">全部 <em>'+items.length+'</em></button>';
+  Object.keys(TYPE_META).forEach(function(k){ if(!counts[k])return; var m=TYPE_META[k]; fh+='<button class="chip'+(activeFilter===k?' active':'')+'" data-f="'+k+'">'+m.icon+' '+m.label+' <em>'+counts[k]+'</em></button>';});
+  filters.innerHTML=fh;
+  Array.prototype.forEach.call(filters.querySelectorAll('.chip'),function(b){b.onclick=function(){activeFilter=b.getAttribute('data-f'); render(lastData);};});
+  var list=items.filter(function(it){return activeFilter==='all'||it.meta.key===activeFilter;});
+  list.sort(function(a,b){ var order={slots:0,keno:1,moneywheel:2,roulette:3,duck:4,dragon:5,mines:6,crossy:7,hilo:8,crash:9}; var oa=order[a.meta.key]==null?99:order[a.meta.key], ob=order[b.meta.key]==null?99:order[b.meta.key]; if(oa!==ob)return oa-ob; return String(a.prefix||'').localeCompare(String(b.prefix||'')); });
+  grid.innerHTML=list.map(cardHtml).join('');
+}
+function setOnline(on){
+  var d=$('#dot'),t=$('#statusText');
+  d.className='dot '+(on?'on':'off');
+  t.textContent=on?'已连接插件':'未连接 · 重试中';
+  if(!on && !lastData){$('#emptyTitle').textContent='还没连上插件…';$('#emptySub').textContent='请确认游戏已启动，并且 OpenBook.dll 已部署到 BepInEx/plugins。';}
+}
+var busy=false;
+function poll(){
+  if(busy) return; busy=true;
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var to=setTimeout(function(){if(ctl)ctl.abort();},1500);
+  fetch('/api/state',{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(function(d){
+    clearTimeout(to); busy=false; lastData=d; setOnline(true); render(d);
+  }).catch(function(){ clearTimeout(to); busy=false; setOnline(false); });
+}
+$('#exportBtn').addEventListener('click',function(){
+  fetch('/api/export',{method:'POST'}).then(function(r){if(!r.ok)throw new Error();toast('已请求导出：结果见「实时动态」');}).catch(function(){toast('导出失败：插件未连接');});
+});
+poll(); setInterval(poll,350);
+})();
+</script>
+</body>
+</html>
